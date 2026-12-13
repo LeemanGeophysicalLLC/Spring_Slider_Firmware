@@ -8,7 +8,7 @@ uint8_t PIN_SLIDER = A5;
 uint8_t PIN_BUTTON = 6;
 uint8_t PIN_STBY = A0;
 uint8_t PIN_ENABLE = 13;
-uint8_t PIN_ERROR = 5; // unused!
+uint8_t PIN_RELAY = 5;
 uint8_t PIN_MODE0 = 12;
 uint8_t PIN_MODE1 = 11;
 uint8_t PIN_MODE2 = 10;
@@ -34,7 +34,7 @@ void setup()
   pinMode(PIN_BUTTON, INPUT);
   pinMode(PIN_STBY, OUTPUT);
   pinMode(PIN_ENABLE, OUTPUT);
-  pinMode(PIN_ERROR, INPUT);
+  pinMode(PIN_RELAY, OUTPUT);
   pinMode(PIN_MODE0, OUTPUT);
   pinMode(PIN_MODE1, OUTPUT);
   pinMode(PIN_MODE2, OUTPUT);
@@ -48,6 +48,7 @@ void setup()
   digitalWrite(PIN_MODE0, LOW);
   digitalWrite(PIN_STBY, HIGH);
   digitalWrite(PIN_ENABLE, LOW);
+  digitalWrite(PIN_RELAY, LOW);
 }
 
 void loop()
@@ -75,6 +76,9 @@ void runsystem()
   // and runs the motor sending time, position, and load data
   // back via serial until the button is released.
 
+  // Energize relay
+  digitalWrite(PIN_RELAY, HIGH);
+
   // Tare by hand since the tare function in the library is not reliable
   float load_offset = 0.0;
   for (int i=0; i<10; i++)
@@ -84,6 +88,12 @@ void runsystem()
   }
   load_offset /= 10;
   
+  if (digitalRead(PIN_BUTTON) == HIGH)
+  {
+    digitalWrite(PIN_RELAY, LOW);
+    return;
+  }
+
   stepper.setCurrentPosition(0);
   digitalWrite(PIN_ENABLE, HIGH);
   delay(10);
@@ -114,6 +124,8 @@ void runsystem()
     {
       stepper.stop();
       digitalWrite(PIN_ENABLE, LOW);
+      delay(50);
+      digitalWrite(PIN_RELAY, LOW);
       break;
     }
   }  // while
